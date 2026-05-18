@@ -3,27 +3,29 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from google import genai
-import uvicorn
 
+# 初始化 FastAPI 應用程式
 app = FastAPI()
 
-# 從環境變數讀取金鑰
+# 【安全機制】從系統環境變數中讀取 API Key，避免將機密寫死在程式碼中
 api_key = os.environ.get("GEMINI_API_KEY")
 client = genai.Client(api_key=api_key)
 
+# 定義接收前端資料的資料模型
 class WishRequest(BaseModel):
     wish: str
 
-# 修正：使用絕對路徑來鎖定 index.html 的位置
+# 新增路由：當使用者連線到主網址 (/) 時，直接回傳 index.html 網頁檔案
 @app.get("/")
 async def read_index():
     # 取得目前這個 main.py 檔案所在的真實資料夾絕對路徑
     current_dir = os.path.dirname(os.path.abspath(__file__))
     # 將資料夾路徑與 "index.html" 精確拼接起來
     file_path = os.path.join(current_dir, "index.html")
+    # 透過絕對路徑回傳檔案，徹底避免伺服器路徑判定誤差導致找不到檔案的問題
     return FileResponse(file_path)
 
-# 核心 AI 邏輯
+# 核心 AI 邏輯：呼叫 Gemini 模型
 async def generate_divine_response(wish: str) -> str:
     prompt = f"""
     你現在是「天意傳聲筒」，一個負責傳達因果與等價交換法則的神聖存在。
@@ -36,17 +38,25 @@ async def generate_divine_response(wish: str) -> str:
     結語請給予一段箴言。
     """
     try:
+        # 使用非同步方式呼叫 gemini-2.5-flash 模型生成內容
         response = await client.aio.models.generate_content(
             model='gemini-2.5-flash',
             contents=prompt
         )
         return response.text
     except Exception as e:
+        # 捕捉並回傳 API 呼叫過程中可能發生的任何錯誤
         return f"天界通訊中斷，錯誤訊息：{str(e)}"
 
+# 建立 POST 路由，處理來自前端的願望請求
 @app.post("/api/ask_divine")
 async def ask_divine(request: WishRequest):
+    # 【日誌記錄】利用 print 將願望輸出到伺服器的終端機畫面上，方便開發者在雲端後台查看
+    print(f"🌟 收到來自凡間的願望：{request.wish}")
+    
+    # 將願望字串傳遞給 AI 函數並等待結果
     divine_message = await generate_divine_response(request.wish)
+    # 將 AI 生成的結果包裝成 JSON 格式回傳給前端網頁
     return {"message": divine_message}
 
-# 本檔案已更新為使用絕對路徑讀取前端 HTML 檔案，避免路徑解析錯誤 //(YU)
+# 本檔案整合了靜態網頁派發與 API 路由，採用環境變數隱藏機密金鑰，並加入終端機日誌功能以利雲端維護 //(YU)
