@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天意交換所</title>
+    <style>
+        /* 設定網頁背景顏色與字體，營造神秘感 */
+        body {
+            background-color: #1a1a2e;
+            color: #e94560;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 100px;
+        }
+        /* 設定輸入框與按鈕的共用樣式 */
+        input, button {
+            padding: 10px;
+            font-size: 16px;
+            margin: 10px;
+            border-radius: 5px;
+            border: 1px solid #e94560;
+        }
+        /* 針對輸入框設定獨立寬度與深色背景 */
+        input {
+            width: 300px;
+            background-color: #16213e;
+            color: white;
+        }
+        /* 針對按鈕設定顏色與游標樣式 */
+        button {
+            background-color: #e94560;
+            color: white;
+            cursor: pointer;
+        }
+        /* 設定結果顯示區域的寬度、行高與保留換行格式 */
+        #result {
+            margin-top: 30px;
+            width: 80%;
+            max-width: 600px;
+            line-height: 1.6;
+            white-space: pre-wrap; 
+        }
+    </style>
+</head>
+<body>
+
+    <h1>⛩️ 天意交換所 ⛩️</h1>
+    <p>輸入你的願望，換取實現的代價</p>
+
+    <input type="text" id="wishInput" placeholder="請輸入你的願望...">
+    <button onclick="submitWish()">聆聽天意</button>
+
+    <div id="result"></div>
+
+    <script>
+        // 定義非同步函數來處理按鈕點擊事件，與後端 API 進行通訊
+        async function submitWish() {
+            // 取得輸入框內的文字內容
+            const wish = document.getElementById('wishInput').value;
+            // 取得準備用來顯示結果的 div 元素
+            const resultDiv = document.getElementById('result');
+
+            // 檢查是否為空字串，若為空則提示使用者並中斷執行
+            if (!wish) {
+                resultDiv.innerText = "請先輸入願望。";
+                return;
+            }
+
+            // 在等待後端回覆時，先在畫面上顯示載入中提示
+            resultDiv.innerText = "天意正在交織，請稍候...";
+
+            try {
+                // 透過 Fetch API 向本機端的 FastAPI 後端發送 POST 請求
+                const response = await fetch('/api/ask_divine', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    // 將願望打包成 JSON 格式的字串放入請求主體中
+                    body: JSON.stringify({ wish: wish })
+                });
+
+                // 解析後端回傳的 JSON 資料
+                const data = await response.json();
+                
+                // 將 AI 成功生成的代價建議顯示於畫面上
+                resultDiv.innerText = data.message;
+            } catch (error) {
+                // 若發生網路連線或伺服器錯誤，顯示錯誤提示並於控制台印出詳細資訊
+                resultDiv.innerText = "無法連結至天界（伺服器錯誤），請確認後端伺服器已啟動且允許連線。";
+                console.error("Error:", error);
+            }
+        }
+    </script>
+</body>
+</html>

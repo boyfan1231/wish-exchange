@@ -1,0 +1,8 @@
+# 網頁伺服器框架
+fastapi
+# 非同步伺服器運行環境
+uvicorn
+# 資料驗證套件
+pydantic
+# 串接 Gemini API 必備的官方套件
+google-genai
