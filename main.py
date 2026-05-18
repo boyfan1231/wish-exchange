@@ -51,12 +51,19 @@ async def generate_divine_response(wish: str) -> str:
 # 建立 POST 路由，處理來自前端的願望請求
 @app.post("/api/ask_divine")
 async def ask_divine(request: WishRequest):
-    # 【日誌記錄】利用 print 將願望輸出到伺服器的終端機畫面上，方便開發者在雲端後台查看
-    print(f"🌟 收到來自凡間的願望：{request.wish}")
+    # 1. 印出凡人的願望
+    print(f"🌟 [凡人許願]：{request.wish}")
     
     # 將願望字串傳遞給 AI 函數並等待結果
     divine_message = await generate_divine_response(request.wish)
+    
+    # 2. 【新增此行】印出 AI 給予的代價建議
+    # 使用 \n 來換行，讓長篇大論的代價在日誌中也能排版整齊
+    print(f"📜 [天意回覆]：\n{divine_message}\n-----------------------------")
+    
     # 將 AI 生成的結果包裝成 JSON 格式回傳給前端網頁
     return {"message": divine_message}
+
+# 本段程式碼新增了第二道 print 日誌指令，將 AI 模型生成的回覆內容同步輸出至伺服器終端機，實現完整的雙向對話監控 //(YU)
 
 # 本檔案整合了靜態網頁派發與 API 路由，採用環境變數隱藏機密金鑰，並加入終端機日誌功能以利雲端維護 //(YU)
